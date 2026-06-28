@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>usman</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Inter:wght@300;400;500&family=Cormorant+Galatia:ital,wght@0,300;0,400;1,300;1,500&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0c0c0b;
+      --parchment: #ede5ce;
+      --gold:      #b89456;
+      --ash:       #6a6a6a;
+      --ash-light: #999;
+      --seam:      rgba(184,148,86,0.1);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--parchment);
+      font-family: 'Inter', sans-serif;
+      font-weight: 300;
+      font-size: 16px;
+      line-height: 1.85;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      pointer-events: none; z-index: 0; opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      background-repeat: repeat; background-size: 180px;
+    }
+
+    /* cursor */
+    .cur-dot, .cur-ring {
+      position: fixed; border-radius: 50%;
+      pointer-events: none; z-index: 9999;
+      transform: translate(-50%, -50%);
+    }
+    .cur-dot { width: 5px; height: 5px; background: var(--gold); }
+    .cur-ring {
+      width: 32px; height: 32px;
+      border: 1px solid rgba(184,148,86,0.4);
+      transition: transform 0.2s ease, border-color 0.3s ease;
+    }
+    body:has(a:hover) .cur-ring { transform: translate(-50%,-50%) scale(1.7); border-color: var(--gold); }
+
+    /* loader */
+    #loader {
+      position: fixed; inset: 0; background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000; transition: opacity 1s ease;
+    }
+    #loader.out { opacity: 0; pointer-events: none; }
+    .ld-s { width: 52px; height: 52px; animation: ldspin 2.4s linear infinite; }
+    @keyframes ldspin { to { transform: rotate(360deg); } }
+
+    /* layout */
+    .wrap { max-width: 680px; margin: 0 auto; padding: 0 2rem; position: relative; z-index: 1; }
+
+    /* hero */
+    #hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column; justify-content: center;
+      max-width: 680px; margin: 0 auto; padding: 0 2rem;
+      position: relative; z-index: 1;
+    }
+    .eyebrow {
+      font-size: 0.68rem; font-weight: 400; letter-spacing: 0.26em; color: var(--gold);
+      margin-bottom: 2.8rem; opacity: 0;
+      animation: up 1s cubic-bezier(0.16,1,0.3,1) 0.5s forwards;
+    }
+    h1.name {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(3.8rem, 10vw, 7rem);
+      font-weight: 900; line-height: 0.92; letter-spacing: -0.025em;
+      color: var(--parchment); opacity: 0;
+      animation: up 1s cubic-bezier(0.16,1,0.3,1) 0.72s forwards;
+    }
+    h1.name em { font-style: italic; color: var(--gold); }
+    .tagline {
+      font-family: 'Cormorant Galatia', serif;
+      font-size: clamp(1.05rem, 2.4vw, 1.35rem);
+      font-style: italic; font-weight: 300; color: var(--ash-light);
+      margin-top: 2.8rem; max-width: 420px; line-height: 1.65;
+      opacity: 0; animation: up 1s cubic-bezier(0.16,1,0.3,1) 0.96s forwards;
+    }
+    .scroll-cue {
+      position: absolute; bottom: 3rem; left: 2rem;
+      display: flex; align-items: center; gap: 1rem;
+      font-size: 0.63rem; letter-spacing: 0.22em; color: var(--ash);
+      opacity: 0; animation: up 1s ease 1.6s forwards;
+    }
+    .scroll-bar { width: 36px; height: 1px; background: var(--gold); overflow: hidden; position: relative; }
+    .scroll-bar::after {
+      content: ''; position: absolute; inset: 0;
+      background: var(--parchment); transform: translateX(-100%);
+      animation: sweep 2.2s ease 2.2s infinite;
+    }
+    @keyframes sweep { 0%{transform:translateX(-100%)} 100%{transform:translateX(100%)} }
+
+    .seal {
+      position: absolute; right: -5rem; top: 50%;
+      width: 300px; height: 300px;
+      opacity: 0.045; pointer-events: none;
+      animation: sspin 90s linear infinite;
+    }
+    @keyframes sspin {
+      from { transform: translateY(-50%) rotate(0deg); }
+      to   { transform: translateY(-50%) rotate(360deg); }
+    }
+
+    /* shared section styles */
+    section { padding: 9rem 0; }
+
+    .label {
+      font-size: 0.63rem; font-weight: 500; letter-spacing: 0.28em;
+      color: var(--gold); margin-bottom: 3.2rem; display: block;
+    }
+
+    /* about */
+    #about p {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.15rem, 2.6vw, 1.42rem);
+      line-height: 1.8; color: var(--parchment); margin-bottom: 1.9rem;
+    }
+    #about p.drop::first-letter {
+      font-size: 3.8rem; float: left; line-height: 0.78;
+      margin: 0.06em 0.1em 0 0; color: var(--gold);
+      font-weight: 900; font-family: 'Playfair Display', serif;
+    }
+    .aside-note {
+      font-family: 'Inter', sans-serif; font-size: 0.84rem; color: var(--ash);
+      border-left: 1px solid var(--gold); padding-left: 1.4rem;
+      margin-top: 3rem; line-height: 1.75;
+    }
+
+    /* pull quote */
+    .pq-wrap { padding: 7rem 2rem; display: flex; justify-content: center; position: relative; z-index: 1; }
+    .pq {
+      font-family: 'Cormorant Galatia', serif;
+      font-size: clamp(1.5rem, 3.8vw, 2.15rem);
+      font-style: italic; font-weight: 300; color: var(--parchment);
+      text-align: center; max-width: 580px; line-height: 1.55; position: relative;
+    }
+    .pq::before {
+      content: '\201C'; font-size: 9rem; color: var(--gold); opacity: 0.1;
+      position: absolute; top: -1.5rem; left: -1.5rem;
+      line-height: 1; font-family: 'Playfair Display', serif; pointer-events: none;
+    }
+    .pq-attr {
+      display: block; margin-top: 1.4rem;
+      font-family: 'Inter', sans-serif; font-style: normal;
+      font-size: 0.65rem; letter-spacing: 0.22em; color: var(--ash);
+    }
+
+    /* interests grid */
+    .int-grid { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--seam); }
+    .int-item { padding: 2.6rem 0; border-bottom: 1px solid var(--seam); }
+    .int-item:nth-child(odd)  { padding-right: 3rem; border-right: 1px solid var(--seam); }
+    .int-item:nth-child(even) { padding-left: 3rem; }
+    .int-num {
+      font-family: 'Cormorant Galatia', serif; font-size: 0.8rem;
+      color: var(--gold); margin-bottom: 0.7rem; font-style: italic; display: block;
+    }
+    .int-title { font-family: 'Playfair Display', serif; font-size: 1.05rem; font-weight: 700; color: var(--parchment); margin-bottom: 0.5rem; }
+    .int-desc  { font-size: 0.82rem; color: var(--ash); line-height: 1.7; }
+
+    /* ── books ── */
+    #books { padding-top: 0; }
+    .books-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2rem;
+      margin-bottom: 3rem;
+    }
+    .book-card { position: relative; }
+    .book-spine {
+      width: 100%;
+      aspect-ratio: 2/3;
+      border-radius: 3px;
+      display: flex; align-items: flex-end;
+      padding: 1rem 0.75rem;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 0.9rem;
+      border: 1px solid var(--seam);
+      background: #141410;
+      transition: transform 0.3s cubic-bezier(0.16,1,0.3,1), border-color 0.3s ease;
+    }
+    .book-spine:hover { transform: translateY(-5px); border-color: var(--gold); }
+    .book-spine::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: var(--spine-color, #1a1a15);
+    }
+    .book-label {
+      position: relative; z-index: 1;
+    }
+    .book-t {
+      font-family: 'Cormorant Galatia', serif;
+      font-style: italic; font-size: 0.82rem;
+      color: var(--parchment); line-height: 1.35;
+      display: block; margin-bottom: 0.25rem;
+    }
+    .book-a { font-size: 0.6rem; color: var(--ash); letter-spacing: 0.1em; display: block; }
+    .book-glyph {
+      position: absolute; top: 0.7rem; right: 0.7rem;
+      font-family: 'Cormorant Galatia', serif;
+      font-size: 1.6rem; color: var(--gold); opacity: 0.18; font-style: italic;
+    }
+    .book-current .book-spine { border-color: rgba(184,148,86,0.35); }
+    .current-badge {
+      font-size: 0.58rem; letter-spacing: 0.18em; color: var(--gold);
+      margin-bottom: 0.35rem; display: block;
+    }
+    .book-note { font-size: 0.75rem; color: var(--ash); line-height: 1.55; margin-top: 0.5rem; }
+
+    /* ── influences ── */
+    .inf-list { display: flex; flex-direction: column; }
+    .inf-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: baseline;
+      gap: 1rem;
+      padding: 1.5rem 0;
+      border-bottom: 1px solid var(--seam);
+    }
+    .inf-row:first-child { border-top: 1px solid var(--seam); }
+    .inf-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.15rem; font-weight: 700; color: var(--parchment);
+    }
+    .inf-name em { font-style: italic; color: var(--gold); }
+    .inf-why { font-size: 0.8rem; color: var(--ash); line-height: 1.6; margin-top: 0.3rem; }
+    .inf-tag {
+      font-size: 0.58rem; letter-spacing: 0.18em;
+      color: var(--ash); border: 1px solid var(--seam);
+      padding: 0.25rem 0.6rem; border-radius: 2px; white-space: nowrap;
+      align-self: flex-start; margin-top: 0.15rem;
+    }
+
+    /* ── now ── */
+    .now-row {
+      display: flex; gap: 2.5rem; align-items: baseline;
+      padding: 1.6rem 0; border-bottom: 1px solid var(--seam);
+    }
+    .now-row:first-child { border-top: 1px solid var(--seam); }
+    .now-key { font-size: 0.63rem; font-weight: 500; letter-spacing: 0.2em; color: var(--gold); min-width: 72px; flex-shrink: 0; }
+    .now-val { font-family: 'Cormorant Galatia', serif; font-size: 1.05rem; font-style: italic; color: var(--parchment); }
+    .now-sub { font-family: 'Inter', sans-serif; font-size: 0.75rem; color: var(--ash); font-style: normal; margin-top: 0.15rem; }
+
+    /* ── thinking ── */
+    .think-list { display: flex; flex-direction: column; gap: 0; }
+    .think-item {
+      padding: 2rem 0;
+      border-bottom: 1px solid var(--seam);
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+    .think-item:first-child { border-top: 1px solid var(--seam); }
+    .think-n {
+      font-family: 'Cormorant Galatia', serif;
+      font-size: 0.8rem; font-style: italic; color: var(--gold);
+      padding-top: 0.2rem;
+    }
+    .think-q {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.05rem; font-weight: 700; color: var(--parchment);
+      line-height: 1.45; margin-bottom: 0.5rem;
+    }
+    .think-body { font-size: 0.82rem; color: var(--ash); line-height: 1.7; }
+
+    /* ── conversations ── */
+    .conv-item {
+      padding: 2rem 0; border-bottom: 1px solid var(--seam);
+    }
+    .conv-item:first-child { border-top: 1px solid var(--seam); }
+    .conv-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem; font-weight: 700; color: var(--parchment);
+      margin-bottom: 0.4rem; line-height: 1.4;
+    }
+    .conv-meta { font-size: 0.68rem; letter-spacing: 0.12em; color: var(--gold); margin-bottom: 0.7rem; }
+    .conv-note { font-size: 0.82rem; color: var(--ash); line-height: 1.7; margin-bottom: 0.9rem; }
+    .conv-link {
+      font-size: 0.65rem; letter-spacing: 0.18em; color: var(--parchment);
+      text-decoration: none; border-bottom: 1px solid var(--gold);
+      padding-bottom: 2px; transition: color 0.2s ease;
+    }
+    .conv-link:hover { color: var(--gold); }
+
+    /* ── find me ── */
+    #findme { padding: 9rem 0; }
+    .findme-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+    .findme-card {
+      border: 1px solid var(--seam);
+      padding: 1.8rem 1.5rem;
+      text-decoration: none;
+      display: block;
+      transition: border-color 0.3s ease, transform 0.3s cubic-bezier(0.16,1,0.3,1);
+      position: relative;
+      overflow: hidden;
+    }
+    .findme-card::before {
+      content: '';
+      position: absolute; bottom: 0; left: 0; right: 0; height: 1px;
+      background: var(--gold);
+      transform: scaleX(0); transform-origin: left;
+      transition: transform 0.3s ease;
+    }
+    .findme-card:hover { border-color: rgba(184,148,86,0.35); transform: translateY(-3px); }
+    .findme-card:hover::before { transform: scaleX(1); }
+    .findme-icon { font-size: 1.2rem; margin-bottom: 1rem; opacity: 0.6; display: block; }
+    .findme-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem; font-weight: 700; color: var(--parchment);
+      margin-bottom: 0.4rem;
+    }
+    .findme-desc { font-size: 0.75rem; color: var(--ash); line-height: 1.6; }
+    .findme-handle { font-size: 0.62rem; color: var(--gold); letter-spacing: 0.12em; margin-top: 1rem; display: block; }
+
+    /* contact */
+    #contact { text-align: center; padding: 9rem 2rem 14rem; position: relative; z-index: 1; }
+    .contact-head {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 6vw, 3.8rem);
+      font-weight: 900; line-height: 1.1; margin-bottom: 1.4rem;
+    }
+    .contact-head em { font-style: italic; color: var(--gold); }
+    .contact-sub {
+      font-family: 'Cormorant Galatia', serif;
+      font-size: 1.1rem; font-style: italic; color: var(--ash-light); margin-bottom: 3.2rem;
+    }
+    .clinks { display: flex; justify-content: center; gap: 2.2rem; flex-wrap: wrap; }
+    .clink {
+      font-size: 0.68rem; font-weight: 500; letter-spacing: 0.2em;
+      text-decoration: none; color: var(--parchment);
+      padding-bottom: 3px; border-bottom: 1px solid var(--gold);
+      transition: color 0.2s ease;
+    }
+    .clink:hover { color: var(--gold); }
+
+    /* footer */
+    footer {
+      text-align: center; padding: 2.5rem;
+      font-size: 0.65rem; color: rgba(106,106,106,0.4);
+      letter-spacing: 0.12em; border-top: 1px solid var(--seam);
+      position: relative; z-index: 1; line-height: 2;
+    }
+
+    /* animations */
+    @keyframes up {
+      from { opacity: 0; transform: translateY(22px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.9s cubic-bezier(0.16,1,0.3,1), transform 0.9s cubic-bezier(0.16,1,0.3,1); }
+    .reveal.on { opacity: 1; transform: translateY(0); }
+    .stagger > * { opacity: 0; transform: translateY(20px); transition: opacity 0.8s cubic-bezier(0.16,1,0.3,1), transform 0.8s cubic-bezier(0.16,1,0.3,1); }
+    .stagger.on > *:nth-child(1) { opacity:1; transform:none; transition-delay:0s; }
+    .stagger.on > *:nth-child(2) { opacity:1; transform:none; transition-delay:0.07s; }
+    .stagger.on > *:nth-child(3) { opacity:1; transform:none; transition-delay:0.14s; }
+    .stagger.on > *:nth-child(4) { opacity:1; transform:none; transition-delay:0.21s; }
+    .stagger.on > *:nth-child(5) { opacity:1; transform:none; transition-delay:0.28s; }
+    .stagger.on > *:nth-child(6) { opacity:1; transform:none; transition-delay:0.35s; }
+    .stagger.on > *:nth-child(7) { opacity:1; transform:none; transition-delay:0.42s; }
+
+    /* mobile */
+    @media (max-width: 640px) {
+      .seal { display: none; }
+      .int-grid { grid-template-columns: 1fr; }
+      .int-item:nth-child(odd) { padding-right: 0; border-right: none; }
+      .int-item:nth-child(even) { padding-left: 0; }
+      .books-grid { grid-template-columns: repeat(2, 1fr); }
+      .findme-grid { grid-template-columns: 1fr 1fr; }
+      .now-row { flex-direction: column; gap: 0.3rem; }
+    }
+    @media (max-width: 380px) {
+      .findme-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .reveal, .stagger > * { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- loader -->
+<div id="loader">
+  <svg class="ld-s" viewBox="0 0 100 100" fill="none">
+    <circle cx="50" cy="50" r="44" stroke="#b89456" stroke-width="0.7" opacity="0.35"/>
+    <circle cx="50" cy="50" r="28" stroke="#b89456" stroke-width="0.7" opacity="0.35"/>
+    <polygon points="50,8 84,68 16,68" stroke="#b89456" stroke-width="0.7" fill="none" opacity="0.55"/>
+    <polygon points="50,92 16,32 84,32" stroke="#b89456" stroke-width="0.7" fill="none" opacity="0.55"/>
+    <circle cx="50" cy="50" r="3.5" fill="#b89456" opacity="0.6"/>
+  </svg>
+</div>
+
+<!-- cursor -->
+<div class="cur-dot" id="dot"></div>
+<div class="cur-ring" id="ring"></div>
+
+<!-- ── hero ── -->
+<section id="hero">
+  <div class="eyebrow">usman &mdash; student &bull; thinker &bull; maker of meaning</div>
+  <h1 class="name">trans<em>mute.</em><br>there&shy;fore<br>exist.</h1>
+  <p class="tagline">reading widely. writing carefully. arguing when it matters.</p>
+  <div class="scroll-cue"><span class="scroll-bar"></span>scroll</div>
+  <svg class="seal" viewBox="0 0 200 200" fill="none">
+    <circle cx="100" cy="100" r="95" stroke="#b89456" stroke-width="0.5"/>
+    <circle cx="100" cy="100" r="72" stroke="#b89456" stroke-width="0.5"/>
+    <circle cx="100" cy="100" r="48" stroke="#b89456" stroke-width="0.5"/>
+    <circle cx="100" cy="100" r="24" stroke="#b89456" stroke-width="0.5"/>
+    <polygon points="100,8 188,158 12,158" stroke="#b89456" stroke-width="0.5" fill="none"/>
+    <polygon points="100,192 12,42 188,42" stroke="#b89456" stroke-width="0.5" fill="none"/>
+    <line x1="100" y1="5" x2="100" y2="195" stroke="#b89456" stroke-width="0.3" opacity="0.5"/>
+    <line x1="5" y1="100" x2="195" y2="100" stroke="#b89456" stroke-width="0.3" opacity="0.5"/>
+    <circle cx="100" cy="100" r="4" fill="#b89456" opacity="0.5"/>
+  </svg>
+</section>
+
+<!-- ── about ── -->
+<div class="wrap">
+  <section id="about" class="reveal">
+    <span class="label">on the self</span>
+    <p class="drop">there's a kind of person who can't sit still when an idea walks into the room. who reads not to finish, but to be undone. i am, unfortunately, that person — and i've made peace with it.</p>
+    <p>currently a student, which means i live somewhere between assigned readings i didn't ask for and rabbit holes i absolutely did. the university gives you a syllabus; the rest of your education you have to steal.</p>
+    <p>the project, if it can be called that: building a mind that lives naturally in this crazy world. trying to be right. not right as in comfortable — right as in <em>accurate</em>. it's harder than it sounds.</p>
+    <div class="aside-note">
+      alchemy was never about gold. it was about transforming the base into the refined — matter into meaning, noise into thought. that's still the project.
+    </div>
+  </section>
+</div>
+
+<!-- ── pull quote ── -->
+<div class="pq-wrap reveal">
+  <blockquote class="pq">
+    the man who has no inner life is a slave to his surroundings.
+    <span class="pq-attr">— schopenhauer</span>
+  </blockquote>
+</div>
+
+<!-- ── interests ── -->
+<div class="wrap">
+  <section id="interests">
+    <span class="label reveal">what occupies me</span>
+    <div class="int-grid stagger">
+      <div class="int-item">
+        <span class="int-num">i.</span>
+        <div class="int-title">reading</div>
+        <div class="int-desc">philosophy, political theory, literary fiction, history. the kind of books you argue with in the margins.</div>
+      </div>
+      <div class="int-item">
+        <span class="int-num">ii.</span>
+        <div class="int-title">writing</div>
+        <div class="int-desc">essays mostly. trying to think in public without embarrassing myself. the attempt itself is the point.</div>
+      </div>
+      <div class="int-item">
+        <span class="int-num">iii.</span>
+        <div class="int-title">politics & ideas</div>
+        <div class="int-desc">not the twitter kind. the kind where you actually read the primary source and defend a position under pressure.</div>
+      </div>
+      <div class="int-item">
+        <span class="int-num">iv.</span>
+        <div class="int-title">debate</div>
+        <div class="int-desc">the sport of the mind. winning is fine; being made to think harder is better.</div>
+      </div>
+      <div class="int-item">
+        <span class="int-num">v.</span>
+        <div class="int-title">intellectual history</div>
+        <div class="int-desc">how ideas spread, mutate, get corrupted, get recovered. the biography of thought.</div>
+      </div>
+      <div class="int-item">
+        <span class="int-num">vi.</span>
+        <div class="int-title">language</div>
+        <div class="int-desc">how we say a thing shapes what we can think. precision is not pedantry — it's respect for the subject.</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ── books ── -->
+<div class="wrap">
+  <section id="books">
+    <span class="label reveal">the shelf</span>
+
+    <div class="books-grid stagger">
+
+      <!-- currently reading -->
+      <div class="book-card book-current">
+        <div class="book-spine" style="--spine-color: #13120e;">
+          <span class="book-glyph">⊕</span>
+          <div class="book-label">
+            <span class="current-badge">reading now</span>
+            <span class="book-t">the stranger</span>
+            <span class="book-a">camus</span>
+          </div>
+        </div>
+        <div class="book-note">absurdity as a way of life. meursault doesn't perform feeling — and the world punishes him for it.</div>
+      </div>
+
+      <!-- favourites -->
+      <div class="book-card">
+        <div class="book-spine" style="--spine-color: #111310;">
+          <span class="book-glyph">K</span>
+          <div class="book-label">
+            <span class="book-t">the trial</span>
+            <span class="book-a">kafka</span>
+          </div>
+        </div>
+        <div class="book-note">guilt without crime. bureaucracy as cosmic horror. no book makes you feel the machine like this one.</div>
+      </div>
+
+      <div class="book-card">
+        <div class="book-spine" style="--spine-color: #100f0d;">
+          <span class="book-glyph">Д</span>
+          <div class="book-label">
+            <span class="book-t">notes from underground</span>
+            <span class="book-a">dostoevsky</span>
+          </div>
+        </div>
+        <div class="book-note">the first truly modern antihero. self-conscious, spiteful, painfully honest. reads like a confession you weren't supposed to find.</div>
+      </div>
+
+      <div class="book-card">
+        <div class="book-spine" style="--spine-color: #0f1210;">
+          <span class="book-glyph">G</span>
+          <div class="book-label">
+            <span class="book-t">the great gatsby</span>
+            <span class="book-a">fitzgerald</span>
+          </div>
+        </div>
+        <div class="book-note">the american dream as beautiful lie. prose so clean it hurts. the parties are loud; the loneliness is louder.</div>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<!-- ── influences ── -->
+<div class="wrap">
+  <section id="influences" class="reveal">
+    <span class="label">minds that shaped mine</span>
+    <div class="inf-list stagger">
+
+      <div class="inf-row">
+        <div>
+          <div class="inf-name">albert <em>camus</em></div>
+          <div class="inf-why">taught me that the only honest response to absurdity is revolt — not despair, not false hope. rebellion as a way of being.</div>
+        </div>
+        <span class="inf-tag">literature / philosophy</span>
+      </div>
+
+      <div class="inf-row">
+        <div>
+          <div class="inf-name">franz <em>kafka</em></div>
+          <div class="inf-why">showed that the most terrifying systems aren't violent — they're indifferent. the bureaucratic sublime.</div>
+        </div>
+        <span class="inf-tag">literature</span>
+      </div>
+
+      <div class="inf-row">
+        <div>
+          <div class="inf-name">john <em>locke</em></div>
+          <div class="inf-why">the foundation of how i think about rights, consent, and the limits of authority. still radical if you read him closely.</div>
+        </div>
+        <span class="inf-tag">political philosophy</span>
+      </div>
+
+      <div class="inf-row">
+        <div>
+          <div class="inf-name">karl <em>marx</em></div>
+          <div class="inf-why">you don't have to be a marxist to know that class shapes everything. the diagnosis, however contested, is hard to dismiss.</div>
+        </div>
+        <span class="inf-tag">political theory</span>
+      </div>
+
+      <div class="inf-row">
+        <div>
+          <div class="inf-name">mustafa kemal <em>atatürk</em></div>
+          <div class="inf-why">proof that a single will, applied with enough ferocity, can redirect a civilization. how a state is built from ruins.</div>
+        </div>
+        <span class="inf-tag">statecraft</span>
+      </div>
+
+      <div class="inf-row">
+        <div>
+          <div class="inf-name">lee kuan <em>yew</em></div>
+          <div class="inf-why">the pragmatist's pragmatist. results over ideology. a reminder that governing well is harder than theorizing well.</div>
+        </div>
+        <span class="inf-tag">statecraft</span>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<!-- ── now ── -->
+<div class="wrap">
+  <section id="now" class="reveal">
+    <span class="label">now</span>
+    <div class="now-rows stagger">
+      <div class="now-row">
+        <div class="now-key">reading</div>
+        <div>
+          <div class="now-val">the stranger — albert camus</div>
+          <div class="now-sub">taking it slowly. it deserves that.</div>
+        </div>
+      </div>
+      <div class="now-row">
+        <div class="now-key">writing</div>
+        <div>
+          <div class="now-val">drafts that aren't ready yet</div>
+          <div class="now-sub">but getting there</div>
+        </div>
+      </div>
+      <div class="now-row">
+        <div class="now-key">thinking</div>
+        <div>
+          <div class="now-val">how to build a mind fit for this century</div>
+          <div class="now-sub">without losing what makes the last ones worth reading</div>
+        </div>
+      </div>
+      <div class="now-row">
+        <div class="now-key">location</div>
+        <div>
+          <div class="now-val">the library, mostly</div>
+          <div class="now-sub">or a corner where no one can find me</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ── currently thinking ── -->
+<div class="wrap">
+  <section id="thinking" class="reveal">
+    <span class="label">currently thinking about</span>
+    <div class="think-list stagger">
+
+      <div class="think-item">
+        <span class="think-n">i.</span>
+        <div>
+          <div class="think-q">the anti-ai movement and what it's really afraid of</div>
+          <div class="think-body">the backlash against ai is often framed as concern for jobs or art — but underneath it is something older: the fear that machines will expose how mechanical we already were. is it luddism, or is it legitimate grief for something being lost that we never properly named?</div>
+        </div>
+      </div>
+
+      <div class="think-item">
+        <span class="think-n">ii.</span>
+        <div>
+          <div class="think-q">ecology and the future we keep deferring</div>
+          <div class="think-body">the climate debate has become so politically coded that the actual ecological question — what kind of world do we want to inhabit — rarely gets asked plainly. everyone is performing a position. who is actually thinking about it?</div>
+        </div>
+      </div>
+
+      <div class="think-item">
+        <span class="think-n">iii.</span>
+        <div>
+          <div class="think-q">the rampant increase in wars and what it says about the liberal order</div>
+          <div class="think-body">the post-cold war promise of a rules-based international order is visibly fraying. wars that were supposed to be impossible are happening. is this a crisis of enforcement, of will, or of the idea itself?</div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<!-- ── conversations ── -->
+<div class="wrap">
+  <section id="conversations" class="reveal">
+    <span class="label">conversations worth watching</span>
+    <div class="stagger">
+
+      <div class="conv-item">
+        <div class="conv-meta">debate &bull; 2019</div>
+        <div class="conv-title">slavoj žižek vs. jordan peterson — happiness: capitalism vs. marxism</div>
+        <div class="conv-note">two people who agree on almost nothing manage to be more interesting in disagreement than most people are in agreement. žižek keeps puncturing peterson's frameworks; peterson keeps dragging things back to personal responsibility. neither wins cleanly, which is the point. watch it for the texture of how serious minds actually argue — not to score points, but to find where the other person's model breaks.</div>
+        <a class="conv-link" href="https://www.youtube.com/watch?v=lsWndfzuOc4" target="_blank" rel="noopener">watch on youtube &rarr;</a>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<!-- ── find me ── -->
+<div class="wrap">
+  <section id="findme">
+    <span class="label reveal">find me elsewhere</span>
+    <div class="findme-grid stagger">
+
+      <a class="findme-card" href="https://substack.com" target="_blank" rel="noopener">
+        <span class="findme-icon">✦</span>
+        <div class="findme-name">substack</div>
+        <div class="findme-desc">where i write when something has fermented long enough to become an essay.</div>
+        <span class="findme-handle">@usman</span>
+      </a>
+
+      <a class="findme-card" href="https://instagram.com" target="_blank" rel="noopener">
+        <span class="findme-icon">◎</span>
+        <div class="findme-name">instagram</div>
+        <div class="findme-desc">the visual residue of a life spent reading. books, margins, passing thoughts.</div>
+        <span class="findme-handle">@usman</span>
+      </a>
+
+      <a class="findme-card" href="https://goodreads.com" target="_blank" rel="noopener">
+        <span class="findme-icon">◈</span>
+        <div class="findme-name">goodreads</div>
+        <div class="findme-desc">the full record. every book, every rating, the occasional honest note.</div>
+        <span class="findme-handle">@usman</span>
+      </a>
+
+    </div>
+  </section>
+</div>
+
+<!-- ── contact ── -->
+<section id="contact" class="reveal">
+  <div class="contact-head">let's think<br><em>together.</em></div>
+  <p class="contact-sub">good conversation is the best thing i know.</p>
+  <div class="clinks">
+    <a class="clink" href="mailto:usman@example.com">email</a>
+    <a class="clink" href="https://substack.com" target="_blank" rel="noopener">substack</a>
+    <a class="clink" href="https://instagram.com" target="_blank" rel="noopener">instagram</a>
+    <a class="clink" href="https://goodreads.com" target="_blank" rel="noopener">goodreads</a>
+  </div>
+</section>
+
+<footer>
+  &copy; 2026 usman<br>
+  <span style="opacity:0.5">always reading. sometimes writing. never finished thinking.</span>
+</footer>
+
+<script>
+  // loader
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      const l = document.getElementById('loader');
+      l.classList.add('out');
+      setTimeout(() => l.remove(), 1100);
+    }, 1100);
+  });
+
+  // cursor
+  const dot = document.getElementById('dot');
+  const ring = document.getElementById('ring');
+  let mx=0,my=0,rx=0,ry=0;
+  document.addEventListener('mousemove', e => { mx=e.clientX; my=e.clientY; });
+  (function loop(){
+    dot.style.left=mx+'px'; dot.style.top=my+'px';
+    rx+=(mx-rx)*0.12; ry+=(my-ry)*0.12;
+    ring.style.left=rx+'px'; ring.style.top=ry+'px';
+    requestAnimationFrame(loop);
+  })();
+
+  // scroll reveal
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if(e.isIntersecting){ e.target.classList.add('on'); io.unobserve(e.target); } });
+  }, { threshold: 0.08 });
+  document.querySelectorAll('.reveal, .stagger').forEach(el => io.observe(el));
+</script>
+</body>
+</html>
